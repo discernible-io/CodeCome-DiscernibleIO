@@ -40,6 +40,7 @@ REQUIRED_PATHS = [
     "sandbox",
     "itemdb",
     "itemdb/findings/PENDING",
+    "itemdb/findings/NEEDS_VALIDATION",
     "itemdb/findings/CONFIRMED",
     "itemdb/findings/EXPLOITED",
     "itemdb/findings/REJECTED",

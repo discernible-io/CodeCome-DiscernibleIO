@@ -338,7 +338,21 @@ itemdb-reset: env-check
 	rm -rf itemdb/files
 	rm -f itemdb/notes/candidates.yml
 	rm -f itemdb/notes/learnings.md
-	mkdir -p itemdb/files
+	mkdir -p \
+		itemdb/notes \
+		itemdb/evidence \
+		itemdb/reports \
+		itemdb/files \
+		itemdb/findings/PENDING \
+		itemdb/findings/NEEDS_VALIDATION \
+		itemdb/findings/CONFIRMED \
+		itemdb/findings/EXPLOITED \
+		itemdb/findings/REJECTED \
+		itemdb/findings/DUPLICATE \
+		runs \
+		tmp \
+		src \
+		sandbox
 	touch itemdb/notes/.gitkeep
 	touch itemdb/evidence/.gitkeep
 	touch itemdb/reports/.gitkeep
@@ -351,6 +365,8 @@ itemdb-reset: env-check
 	touch itemdb/files/.gitkeep
 	touch runs/.gitkeep
 	touch tmp/.gitkeep
+	touch src/.gitkeep
+	touch sandbox/.gitkeep
 	$(PYTHON) tools/render-index.py
 
 codeql-clean:

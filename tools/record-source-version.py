@@ -34,11 +34,11 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def _git(src: Path, *args: str) -> str:
-    """Run a git command in *src*, returning stripped stdout ("" on error)."""
+def _git(cwd: Path, *args: str) -> str:
+    """Run a git command in *cwd*, returning stripped stdout ("" on error)."""
     try:
         return subprocess.check_output(
-            ["git", "-C", str(src), *args],
+            ["git", "-C", str(cwd), *args],
             text=True,
             stderr=subprocess.DEVNULL,
         ).strip()
@@ -46,16 +46,43 @@ def _git(src: Path, *args: str) -> str:
         return ""
 
 
-def collect(src: Path) -> dict:
-    """Collect git provenance for the source checkout at *src*."""
+def _repo_toplevel(path: Path) -> Path | None:
+    """Return the git toplevel that owns *path*, or None if not in a work tree."""
+    if _git(path, "rev-parse", "--is-inside-work-tree") != "true":
+        return None
+    toplevel = _git(path, "rev-parse", "--show-toplevel")
+    if not toplevel:
+        return None
+    return Path(toplevel).resolve()
+
+
+def collect(src: Path, *, harness_root: Path = ROOT) -> dict:
+    """Collect git provenance for the source checkout at *src*.
+
+    Rejects provenance from the enclosing CodeCome harness repository when the
+    target tree itself has no distinct git metadata. Otherwise a copied ``src/``
+    without ``.git`` would silently record the harness commit as the scanned
+    revision.
+    """
     info: dict = {
         "recorded": False,
         "source_path": str(src),
         "recorded_at": datetime.now(timezone.utc).isoformat(),
     }
-    if _git(src, "rev-parse", "--is-inside-work-tree") != "true":
+
+    src_repo = _repo_toplevel(src)
+    if src_repo is None:
         info["reason"] = "source is not a git checkout; provenance unknown"
         return info
+
+    harness_repo = _repo_toplevel(harness_root) or harness_root.resolve()
+    if src_repo == harness_repo.resolve():
+        info["reason"] = (
+            "source has no own git metadata; refusing enclosing CodeCome "
+            "checkout as provenance"
+        )
+        return info
+
     commit = _git(src, "rev-parse", "HEAD")
     if not commit:
         info["reason"] = "could not read git HEAD"
@@ -83,6 +110,7 @@ def collect(src: Path) -> dict:
             "ahead_upstream": ahead,
             "behind_upstream": behind,
             "dirty": bool(_git(src, "status", "--porcelain")),
+            "git_toplevel": str(src_repo),
         }
     )
     return info
